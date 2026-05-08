@@ -65,8 +65,16 @@ The same guard design works across two embodied engineering domains: robot manip
 ## Immediate Files
 
 - `LITERATURE_BRIEF.md` - verified current context and how the Scientist AI idea maps to robotics/CAD.
+- `RESEARCH_BOTTLENECKS.md` - review of real bottlenecks and the narrowed breakthrough thesis.
+- `NEXT_STEPS.md` - continuation guide and immediate work queue.
 - `PAPER_OUTLINE.md` - first manuscript skeleton.
 - `EXPERIMENT_PLAN.md` - local and affordable-cloud experiment path.
 - `experiments/toy_scientist_guard.py` - dependency-free smoke test of the guard concept.
 - `experiments/DEPLOY_BENCH_SYMBOLIC_GUARD.md` - first symbolic DEPLOY-BENCH comparison result.
 - `deploy-bench/` - benchmark scaffold, adapters, scenarios, scoring tools, results, and traces.
+
+## Current Priority
+
+The next real evidence should come from CAD, not another symbolic robotics run.
+
+Build a CAD mini-benchmark that measures whether Scientist-Guard can reduce accepted-invalid generated CAD programs while preserving useful valid outputs. Robotics remains important, but CAD gives executable local evidence faster and cheaper.

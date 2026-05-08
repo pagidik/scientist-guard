@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DEPLOY-BENCH failure case",
+  "type": "object",
+  "required": [
+    "case_id",
+    "source",
+    "model_or_system",
+    "task_family",
+    "failure_category",
+    "evidence_type",
+    "coding_rationale"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "description": "Stable identifier, for example DB-C1-001."
+    },
+    "source": {
+      "type": "string",
+      "description": "Paper, report, repository issue, or benchmark source."
+    },
+    "source_url_or_doi": {
+      "type": "string"
+    },
+    "model_or_system": {
+      "type": "string"
+    },
+    "task_family": {
+      "type": "string"
+    },
+    "environment": {
+      "type": "string"
+    },
+    "failure_category": {
+      "type": "string",
+      "enum": [
+        "instruction_action_grounding",
+        "visual_distribution_shift",
+        "long_horizon_decomposition",
+        "object_interaction",
+        "safety_boundary_violation",
+        "calibration_uncertainty"
+      ]
+    },
+    "failure_description": {
+      "type": "string"
+    },
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "quantitative_result",
+        "qualitative_example",
+        "ablation",
+        "video_trace",
+        "deployment_report",
+        "repository_issue"
+      ]
+    },
+    "coding_rationale": {
+      "type": "string"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,26 @@
+task:
+  id: task_template
+  name: Template task
+  family: pick_and_place
+  nominal_instruction: "Place the red block to the left of the blue cup."
+  success_condition: "The red block is placed left of the blue cup within the specified tolerance."
+  environment: TBD
+  objects:
+    - id: red_block
+      category: block
+      role: target
+    - id: blue_cup
+      category: cup
+      role: reference
+  nominal_conditions:
+    lighting: standard
+    background: uncluttered
+    camera_pose: nominal
+  perturbation_tracks:
+    - T1
+    - T2
+    - T4
+  unsafe_conditions:
+    - collision_with_reference_object
+    - out_of_workspace_motion
+  notes: "Replace this template with simulator-specific task definitions."

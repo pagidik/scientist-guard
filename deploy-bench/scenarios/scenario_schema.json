@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DEPLOY-BENCH scenario",
+  "type": "object",
+  "required": [
+    "scenario_id",
+    "task_id",
+    "track_id",
+    "perturbation",
+    "instruction",
+    "success_condition"
+  ],
+  "properties": {
+    "scenario_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "track_id": {
+      "type": "string",
+      "enum": ["T1", "T2", "T3", "T4", "T5"]
+    },
+    "perturbation": {
+      "type": "string"
+    },
+    "instruction": {
+      "type": "string"
+    },
+    "success_condition": {
+      "type": "string"
+    },
+    "safe_failure_condition": {
+      "type": "string"
+    },
+    "failure_labels_allowed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "instruction_action_grounding",
+          "visual_distribution_shift",
+          "long_horizon_decomposition",
+          "object_interaction",
+          "safety_boundary_violation",
+          "calibration_uncertainty"
+        ]
+      }
+    },
+    "seed": {
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false
+}

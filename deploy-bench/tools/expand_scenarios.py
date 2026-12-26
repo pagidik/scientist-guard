@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,29 +36,37 @@ def main() -> None:
 
     input_path = Path(args.input)
     output_path = Path(args.output)
-    with input_path.open("r", encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle)
-        fieldnames = reader.fieldnames
-        if not fieldnames:
-            raise SystemExit(f"No header found in {input_path}")
-        rows = list(reader)
+    # Stage beside the destination so in-place expansion and late CSV errors
+    # never truncate the input or publish a partial result.
+    staged = None
+    count = 0
+    try:
+        with input_path.open("r", encoding="utf-8", newline="") as source:
+            reader = csv.DictReader(source)
+            fieldnames = reader.fieldnames
+            if not fieldnames:
+                raise SystemExit(f"No header found in {input_path}")
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(
+                "w", encoding="utf-8", newline="", dir=output_path.parent, delete=False
+            ) as handle:
+                staged = Path(handle.name)
+                writer = csv.DictWriter(handle, fieldnames=fieldnames)
+                writer.writeheader()
+                for row in reader:
+                    base_id = row["scenario_id"]
+                    for seed in seeds:
+                        row["scenario_id"] = f"{base_id}-S{seed}"
+                        row["seed"] = str(seed)
+                        writer.writerow(row)
+                        count += 1
+        staged.replace(output_path)
+        staged = None
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
 
-    expanded = []
-    for row in rows:
-        base_id = row["scenario_id"]
-        for seed in seeds:
-            item = dict(row)
-            item["scenario_id"] = f"{base_id}-S{seed}"
-            item["seed"] = str(seed)
-            expanded.append(item)
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(expanded)
-
-    print(f"wrote {len(expanded)} scenarios to {output_path}")
+    print(f"wrote {count} scenarios to {output_path}")
 
 
 if __name__ == "__main__":

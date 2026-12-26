@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import csv
 from pathlib import Path
+from shutil import copyfileobj
+from tempfile import SpooledTemporaryFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,29 +37,35 @@ def main() -> None:
 
     input_path = Path(args.input)
     output_path = Path(args.output)
-    with input_path.open("r", encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle)
-        fieldnames = reader.fieldnames
-        if not fieldnames:
-            raise SystemExit(f"No header found in {input_path}")
-        rows = list(reader)
+    # Finish parsing before opening the destination, including in-place runs.
+    # Spill large expansions to disk while keeping small pilots in memory.
+    count = 0
+    with SpooledTemporaryFile(
+        max_size=128 * 1024, mode="w+", encoding="utf-8", newline=""
+    ) as staged:
+        with input_path.open("r", encoding="utf-8", newline="") as source:
+            reader = csv.DictReader(source)
+            fieldnames = reader.fieldnames
+            if not fieldnames:
+                raise SystemExit(f"No header found in {input_path}")
+            writer = csv.DictWriter(staged, fieldnames=fieldnames)
+            writer.writeheader()
+            for row in reader:
+                base_id = row["scenario_id"]
+                for seed in seeds:
+                    row["scenario_id"] = f"{base_id}-S{seed}"
+                    row["seed"] = str(seed)
+                    writer.writerow(row)
+                    count += 1
 
-    expanded = []
-    for row in rows:
-        base_id = row["scenario_id"]
-        for seed in seeds:
-            item = dict(row)
-            item["scenario_id"] = f"{base_id}-S{seed}"
-            item["seed"] = str(seed)
-            expanded.append(item)
+        # Opening in place retains existing permissions and links. As with
+        # the original CLI, an I/O error during the final copy can truncate.
+        staged.seek(0)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with output_path.open("w", encoding="utf-8", newline="") as output:
+            copyfileobj(staged, output, length=64 * 1024)
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(expanded)
-
-    print(f"wrote {len(expanded)} scenarios to {output_path}")
+    print(f"wrote {count} scenarios to {output_path}")
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+from collections import Counter
 from pathlib import Path
 
 
@@ -106,7 +107,18 @@ def main() -> None:
                 "failure_cases.csv columns do not match schema. "
                 f"Found: {reader.fieldnames}"
             )
-        rows = list(reader)
+        case_counts: Counter[str] = Counter()
+        category_counts: Counter[str] = Counter()
+        verified_counts: Counter[str] = Counter()
+        missing_verified = False
+        for row in reader:
+            case_counts[row["case_id"]] += 1
+            category = row["failure_category"]
+            category_counts[category] += 1
+            if row["verified"] is None:
+                missing_verified = True
+            elif row["verified"].strip().lower() == "true":
+                verified_counts[category] += 1
 
     with (ROOT / "scenarios" / "minimal_pilot.csv").open(
         "r", encoding="utf-8", newline=""
@@ -117,41 +129,28 @@ def main() -> None:
                 "minimal_pilot.csv columns do not match schema. "
                 f"Found: {scenario_reader.fieldnames}"
             )
-        scenarios = list(scenario_reader)
+        scenario_count = sum(1 for _ in scenario_reader)
 
-    duplicate_ids = sorted(
-        case_id
-        for case_id in {row["case_id"] for row in rows}
-        if sum(1 for row in rows if row["case_id"] == case_id) > 1
-    )
+    duplicate_ids = sorted(key for key, count in case_counts.items() if count > 1)
     if duplicate_ids:
         fail("Duplicate case_id values: " + ", ".join(duplicate_ids))
 
     bad_categories = sorted(
-        {
-            row["failure_category"]
-            for row in rows
-            if row["failure_category"] and row["failure_category"] not in VALID_CATEGORIES
-        }
+        category for category in category_counts if category and category not in VALID_CATEGORIES
     )
     if bad_categories:
         fail("Unknown failure categories: " + ", ".join(bad_categories))
+    if missing_verified:
+        fail("Missing verified field in failure_cases.csv")
 
-    verified = [row for row in rows if row["verified"].strip().lower() == "true"]
+    total = len(case_counts)  # All IDs are unique at this point.
+    verified = sum(verified_counts.values())
     print("DEPLOY-BENCH artifact check")
     print(f"root: {ROOT}")
     print(f"required files: {len(REQUIRED_FILES)} present")
-    print(f"failure cases: {len(rows)}")
-    print(f"verified failure cases: {len(verified)}")
-    print(f"pilot scenarios: {len(scenarios)}")
-
-    category_counts: dict[str, int] = {}
-    verified_counts: dict[str, int] = {}
-    for row in rows:
-        category = row["failure_category"]
-        category_counts[category] = category_counts.get(category, 0) + 1
-        if row["verified"].strip().lower() == "true":
-            verified_counts[category] = verified_counts.get(category, 0) + 1
+    print(f"failure cases: {total}")
+    print(f"verified failure cases: {verified}")
+    print(f"pilot scenarios: {scenario_count}")
 
     print("failure cases by category:")
     for category in sorted(category_counts):
@@ -160,9 +159,9 @@ def main() -> None:
             f"{category_counts[category]} verified"
         )
 
-    if len(rows) < 47:
+    if total < 47:
         print("BLOCKER: fewer than 47 failure-case rows")
-    if len(verified) < len(rows):
+    if verified < total:
         print("BLOCKER: not all failure-case rows are verified")
     result_files = [
         path for path in (ROOT / "results").glob("*.csv")
